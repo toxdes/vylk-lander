@@ -46,7 +46,21 @@ def inline(text, link=lambda url: url):
 
 
 def table_cells(line):
-    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+    cells = []
+    cell = []
+    escaped = False
+    for char in line.strip().removeprefix("|"):
+        if char == "|" and not escaped:
+            cells.append("".join(cell).strip())
+            cell.clear()
+            continue
+        if char == "|" and escaped:
+            cell.pop()
+        cell.append(char)
+        escaped = char == "\\" and not escaped
+    if cell:
+        cells.append("".join(cell).strip())
+    return cells
 
 
 def render(text, link=lambda url: url):
