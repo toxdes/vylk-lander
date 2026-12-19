@@ -33,6 +33,16 @@ def render(pages):
 
 
 class MarkdownTests(unittest.TestCase):
+    def test_escaped_pipes_stay_inside_table_cells(self):
+        document = docs_markdown.render(
+            "# Page\n\n| Type | Block |\n| --- | --- |\n"
+            "| `\\|--` | Table |\n| A\\|B | Ends with \\|\n"
+        )
+        self.assertIn("<td><code>|--</code></td><td>Table</td>", document.content)
+        self.assertIn("<td>A|B</td><td>Ends with |</td>", document.content)
+        with self.assertRaisesRegex(ValueError, "rows must match"):
+            docs_markdown.render("# Page\n\n| A | B |\n| --- | --- |\n| x | y | z |\n")
+
     def test_tables_bold_and_numbered_list_continuation(self):
         document = docs_markdown.render(
             "# Page\n\n| Name | Value |\n| --- | --- |\n| `PORT` | **8080** |\n\n"
