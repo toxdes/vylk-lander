@@ -65,8 +65,8 @@ def validate_specification(spec):
 
 BASE_URL = "http://localhost:8080"
 STATUS_TEXT = {
-    200: "OK", 204: "No Content", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden",
-    404: "Not Found", 409: "Conflict", 423: "Locked", 426: "Upgrade Required", 429: "Too Many Requests",
+    200: "OK", 202: "Accepted", 204: "No Content", 206: "Partial Content",
+    400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 409: "Conflict", 423: "Locked", 426: "Upgrade Required", 429: "Too Many Requests",
     500: "Internal Server Error", 503: "Service Unavailable", 507: "Insufficient Storage",
 }
 

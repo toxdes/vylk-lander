@@ -236,6 +236,31 @@ class BuildTests(unittest.TestCase):
                 all("/v1.2.3/" in call.args[0] for call in download.call_args_list)
             )
 
+    def test_agent_pages_are_those_llms_txt_links(self):
+        index = (
+            "# vylk\n\n- [App](https://vylk.app/docs/llms/app.md): notes\n"
+            "- [API](https://vylk.app/docs/api/openapi.json)\n"
+        )
+        files = {"llms.txt": index, "llms/app.md": "# App\n"}
+
+        def fetch(url):
+            name = url.removeprefix(f"{build.SOURCE_URL}/v1.2.3/docs/")
+            if name not in files:
+                raise build.MissingSource(name)
+            return files[name]
+
+        with (
+            patch.dict(os.environ, {}, clear=True),
+            patch.object(build, "download", side_effect=fetch),
+        ):
+            self.assertEqual(build.agent_documentation("1.2.3"), files)
+            del files["llms/app.md"]
+            with self.assertRaises(build.MissingSource):
+                build.agent_documentation("1.2.3")
+            # A release from before llms.txt.
+            files.clear()
+            self.assertEqual(build.agent_documentation("1.2.3"), {})
+
     def test_mismatched_source_fails_without_fallback(self):
         with (
             patch.dict(os.environ, {}, clear=True),

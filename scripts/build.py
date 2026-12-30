@@ -22,6 +22,12 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSION_PATTERN = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 RELEASE_URL = "https://api.github.com/repos/toxdes/vylk/releases/latest"
 SOURCE_URL = "https://raw.githubusercontent.com/toxdes/vylk"
+# A Markdown page that llms.txt points AI agents to.
+AGENT_PAGE = re.compile(r"https://vylk\.app/docs/([\w/-]+\.md)")
+
+
+class MissingSource(ValueError):
+    pass
 
 
 def download(url):
@@ -37,7 +43,7 @@ def download(url):
                 return data.decode("utf-8")
         except HTTPError as error:
             if error.code == 404:
-                raise ValueError(
+                raise MissingSource(
                     f"Release source is missing: {url}. Publish a release containing "
                     "docs/ before deploying, or use VYLK_API_SOURCE for a local preview."
                 ) from error
@@ -87,6 +93,22 @@ def documentation(version):
     return spec, guide, pages, bool(local)
 
 
+def agent_documentation(version):
+    """llms.txt and the Markdown it links by path in docs/; nothing for a release without it."""
+    local = os.environ.get("VYLK_API_SOURCE")
+
+    def read(name):
+        if local:
+            return (Path(local).expanduser().resolve() / "docs" / name).read_text()
+        return download(f"{SOURCE_URL}/v{version}/docs/{name}")
+
+    try:
+        index = read("llms.txt")
+    except (MissingSource, FileNotFoundError):
+        return {}
+    return {"llms.txt": index} | {name: read(name) for name in AGENT_PAGE.findall(index)}
+
+
 def release_descriptions():
     if local := os.environ.get("VYLK_API_SOURCE"):
         return (Path(local).expanduser().resolve() / "releases.md").read_text()
@@ -99,6 +121,7 @@ def release_descriptions():
 def build():
     version = release_version()
     spec, guide, sources, preview = documentation(version)
+    agent_pages = agent_documentation(version)
     destination = ROOT / "dist"
     if destination.is_symlink():
         raise ValueError("Refusing to replace a symlinked dist directory")
@@ -143,9 +166,15 @@ def build():
         (api / "client-protocol.html").write_text(
             render_guide(guide, spec, template, nav, preview)
         )
+        # The guides link one another, so all of them are there as Markdown too.
+        for name, text in (sources | agent_pages).items():
+            # Agents look for the index at the root of the site.
+            page = output / name if name == "llms.txt" else output / "docs" / name
+            page.parent.mkdir(parents=True, exist_ok=True)
+            page.write_text(text)
         (output / "version.js").write_text(f'window.VYLK_VERSION = "{version}";\n')
         for file in output.rglob("*"):
-            if file.is_file() and file.suffix in (".html", ".js"):
+            if file.is_file() and file.suffix in (".html", ".js", ".md"):
                 file.write_text(
                     file.read_text()
                     .replace("__VYLK_VERSION__", version)

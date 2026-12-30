@@ -34,7 +34,9 @@ It fetches `VERSION`, the user guides listed in `scripts/docs_pages.py`,
 `vX.Y.Z` tag. The guides become `/docs/*.html`, and the API reference and its
 protocol guide become `/docs/api/`. All pages use the existing docs typography,
 colors, header, and responsive layout. No runtime
-documentation framework or live API console is shipped. The downloadable
+documentation framework or live API console is shipped. For AI agents, the guides
+and every Markdown page that `docs/llms.txt` links are also published as they are, and
+that index becomes `/llms.txt`. A missing page fails the build. The downloadable
 OpenAPI specification is suitable for other viewers and SDK tooling.
 
 Set `VYLK_VERSION_URL` when using another public version source, or
